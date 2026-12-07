@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Разрешить уведомления — НейроСборка</title>
+  <script src="https://vk.com/js/api/openapi.js?169" type="text/javascript"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; line-height: 1.5; }
+    h1 { font-size: 22px; }
+    #vk_send_message { margin: 20px 0; }
+    #status { font-weight: bold; color: #2b7a2b; }
+  </style>
+</head>
+<body>
+  <h1>Разрешить сообщения от сообщества «НейроСборка»</h1>
+  <p>
+    1. Убедитесь, что в этом браузере вы вошли в ВК под аккаунтом администратора сообщества.<br>
+    2. Нажмите кнопку виджета «Получать уведомления» ниже.<br>
+    3. После нажатия напишите мне, что готово.
+  </p>
+
+  <div id="vk_send_message"></div>
+  <div id="status">Ожидаю нажатия…</div>
+
+  <script type="text/javascript">
+    VK.Widgets.AllowMessagesFromCommunity(
+      "vk_send_message",
+      { height: 30 },
+      243535314
+    );
+
+    VK.Observer.subscribe(
+      "widgets.allowMessagesFromCommunity.allowed",
+      function (userId) {
+        document.getElementById("status").textContent =
+          "Разрешено. user_id = " + userId + ". Можно проверять уведомления.";
+      }
+    );
+
+    VK.Observer.subscribe(
+      "widgets.allowMessagesFromCommunity.denied",
+      function (userId) {
+        document.getElementById("status").textContent =
+          "Запрещено. user_id = " + userId + ".";
+      }
+    );
+  </script>
+</body>
+</html>

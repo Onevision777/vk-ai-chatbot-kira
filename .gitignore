@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+*.xlsx
+*.xlsx.tmp
+Ключ доступа к VK API.txt
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+logs/
+*.log
