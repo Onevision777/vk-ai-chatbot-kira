@@ -26,11 +26,22 @@ _AGE_RE = re.compile(
 )
 _AGE_SIMPLE_RE = re.compile(r"\b(\d{1,2})\s*(?:лет|года|год)\b", re.IGNORECASE)
 _NAME_RE = re.compile(
-    r"(?:меня зовут|зови(?:те)?|имя\s*(?:будет|точнее)?|это)\s+"
-    r"([А-ЯЁA-Z][а-яёa-zA-Z-]{1,29})",
-    re.IGNORECASE,
+    r"(?:(?i:меня зовут|зовите|зови|имя(?:\s+(?:будет|точнее))?)\s+"
+    r"([А-ЯЁA-Zа-яёa-z][а-яёa-zA-Z-]{1,29})"
+    # После «это» имя принимаем только с большой буквы: «это дорого» — не имя.
+    r"|(?i:это)\s+([А-ЯЁA-Z][а-яёa-z-]{1,29}))"
 )
 _SINGLE_NAME_RE = re.compile(r"^[А-ЯЁA-Z][а-яёa-z-]{1,29}$")
+# Одно слово с большой буквы, которое не является именем.
+_NOT_NAMES = {
+    "привет", "здравствуйте", "здравствуй", "добрый", "доброе", "хай",
+    "спасибо", "да", "нет", "ок", "окей", "хорошо", "отлично", "понятно",
+    "ясно", "давайте", "конечно", "можно", "сколько", "почему", "зачем",
+    "когда", "цена", "стоимость", "расписание", "помощь", "стоп",
+    "вк", "вконтакте", "телеграм", "мессенджер", "кира", "нейросборка",
+    "пробный", "урок", "понедельник",
+} | set(DAY_ALIASES)
+_NICK_RE = re.compile(r"(?<![A-Za-z0-9_.])[A-Za-z][A-Za-z0-9_.]{3,31}(?![A-Za-z0-9_.])")
 _CHANNEL_VK_RE = re.compile(r"\b(вк|вконтакте|в контакт[е]?)\b", re.IGNORECASE)
 _CHANNEL_MESSENGER_RE = re.compile(
     r"\b(мессенджер|телеграм|telegram|whatsapp|вайбер|viber|signal|смс)\b",
@@ -50,10 +61,10 @@ def extract_fields(text: str, known: dict) -> dict[str, object]:
     if not known.get("name"):
         name_match = _NAME_RE.search(clean)
         if name_match:
-            candidate = name_match.group(1).strip()
-            if candidate.lower() not in {"кира", "нейросборка", "пробный", "урок"}:
+            candidate = (name_match.group(1) or name_match.group(2)).strip()
+            if candidate.lower() not in _NOT_NAMES:
                 found["name"] = candidate
-        elif _SINGLE_NAME_RE.match(clean):
+        elif _SINGLE_NAME_RE.match(clean) and clean.lower() not in _NOT_NAMES:
             found["name"] = clean
 
     if not known.get("age"):
@@ -85,16 +96,18 @@ def extract_fields(text: str, known: dict) -> dict[str, object]:
             found["channel"] = "Мессенджер"
 
     if not known.get("contact"):
+        # Контактом считаем только то, что похоже на контакт: @ник, ссылку,
+        # телефон, почту или латинский ник после названия канала.
         contact = None
-        channel_match = _CHANNEL_VK_RE.search(clean) or _CHANNEL_MESSENGER_RE.search(clean)
-        if channel_match:
-            tail = clean[channel_match.end():].strip(" ,.:;-—")
-            if tail:
-                contact = tail
-        if not contact:
-            contact_match = _CONTACT_RE.search(clean)
-            if contact_match:
-                contact = contact_match.group(0)
+        contact_match = _CONTACT_RE.search(clean)
+        if contact_match:
+            contact = contact_match.group(0).strip()
+        else:
+            channel_match = _CHANNEL_VK_RE.search(clean) or _CHANNEL_MESSENGER_RE.search(clean)
+            if channel_match:
+                nick = _NICK_RE.search(clean[channel_match.end():])
+                if nick:
+                    contact = nick.group(0)
         if contact:
             validated = validate_contact(contact)
             if validated:

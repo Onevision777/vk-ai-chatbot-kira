@@ -50,6 +50,22 @@ class CollectorTests(unittest.TestCase):
             "contact",
         )
 
+    def test_greeting_is_not_a_name(self):
+        for text in ("Привет", "Здравствуйте", "Спасибо", "Суббота", "это дорого?"):
+            self.assertNotIn("name", extract_fields(text, {}), text)
+
+    def test_name_forms(self):
+        self.assertEqual(extract_fields("меня зовут анна", {}).get("name"), "анна")
+        self.assertEqual(extract_fields("Это Марина", {}).get("name"), "Марина")
+
+    def test_question_is_not_a_contact(self):
+        for text in ("вк, а сколько стоит?", "а в телеграм можно?"):
+            self.assertNotIn("contact", extract_fields(text, {}), text)
+
+    def test_nick_after_channel(self):
+        fields = extract_fields("телеграм marina_k", {})
+        self.assertEqual(fields.get("contact"), "marina_k")
+
     def test_step_by_step(self):
         known = {}
         known.update(extract_fields("Марина", known))
