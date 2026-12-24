@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from security import safe_reply
 from collector import extract_fields, missing_field  # noqa: E402
 
 
@@ -74,6 +75,17 @@ class CollectorTests(unittest.TestCase):
         known.update(extract_fields("вк", known))
         known.update(extract_fields("@marina", known))
         self.assertIsNone(missing_field(known))
+
+
+
+class VkFormattingTests(unittest.TestCase):
+    def test_vk_mention_keeps_nick(self):
+        found = extract_fields("Телеграмм [id48262811|@anna_test]", {})
+        self.assertEqual(found.get("contact"), "@anna_test")
+        self.assertEqual(found.get("channel"), "Мессенджер")
+
+    def test_markdown_bold_removed(self):
+        self.assertEqual(safe_reply("Курс стоит **15 900 ₽**."), "Курс стоит 15 900 ₽.")
 
 
 if __name__ == "__main__":

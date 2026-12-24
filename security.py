@@ -84,6 +84,8 @@ def sanitize_reply(text: str | None, max_len: int = 3900) -> str:
         return ""
     result = _CONTROL_RE.sub("", str(text)).strip()
     result = re.sub(r"\n{4,}", "\n\n\n", result)
+    # VK не понимает Markdown: жирное выделение приходит клиенту звёздочками.
+    result = re.sub(r"\*\*(.+?)\*\*", r"\1", result, flags=re.DOTALL)
     if len(result) > max_len:
         result = result[:max_len].rstrip() + "…"
     return result

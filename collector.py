@@ -10,6 +10,7 @@ import re
 from knowledge import DAY_ALIASES, free_slots_for
 from security import sanitize_user_text, validate_age, validate_contact
 
+_VK_MENTION_RE = re.compile(r"\[(?:id|club|public)\d+\|([^\]]*)\]")
 _TIME_RE = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")
 # «На 17», «в 17», «к 17» — клиенты часто пишут час без минут.
 _TIME_BARE_RE = re.compile(
@@ -44,7 +45,7 @@ _NOT_NAMES = {
 _NICK_RE = re.compile(r"(?<![A-Za-z0-9_.])[A-Za-z][A-Za-z0-9_.]{3,31}(?![A-Za-z0-9_.])")
 _CHANNEL_VK_RE = re.compile(r"\b(вк|вконтакте|в контакт[е]?)\b", re.IGNORECASE)
 _CHANNEL_MESSENGER_RE = re.compile(
-    r"\b(мессенджер|телеграм|telegram|whatsapp|вайбер|viber|signal|смс)\b",
+    r"\b(мессенджер|телеграмм?|тг|telegram|whatsapp|вайбер|viber|signal|смс)\b",
     re.IGNORECASE,
 )
 _CONTACT_RE = re.compile(
@@ -55,7 +56,9 @@ _CONTACT_RE = re.compile(
 
 def extract_fields(text: str, known: dict) -> dict[str, object]:
     """Возвращает только новые/уточнённые поля. existing значения не перезаписываются."""
-    clean = sanitize_user_text(text)
+    # VK превращает «@ник» в разметку «[id123|@ник]»: оставляем только видимый текст,
+    # иначе контактом становится числовой ID.
+    clean = _VK_MENTION_RE.sub(r"\1", sanitize_user_text(text))
     found: dict[str, object] = {}
 
     if not known.get("name"):
